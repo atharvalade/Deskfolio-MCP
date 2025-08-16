@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Deskfolio Extraction Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .result { margin: 10px 0; padding: 10px; background: #f5f5f5; border-radius: 3px; }
+        .success { background: #d4edda; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; border: 1px solid #f5c6cb; }
+    </style>
+</head>
+<body>
+    <h1>🎯 Deskfolio Portfolio Extraction Test</h1>
+    
+    <div class="test-section">
+        <h2>Sample Robinhood Portfolio Data</h2>
+        <p>This page simulates the exact HTML structure from your Robinhood portfolio.</p>
+        
+        <!-- Sample Crypto Positions -->
+        <div data-testid="CryptoCell">
+            <div class="css-1ezzyzy">BTC</div>
+            <div class="css-14ulni3">0.00347812</div>
+            <div class="css-y3z1hq">$117,801.47</div>
+            <span class="css-y3z1hq"><span><span>+0.19%</span></span></span>
+        </div>
+        
+        <div data-testid="CryptoCell">
+            <div class="css-1ezzyzy">ETH</div>
+            <div class="css-14ulni3">0.0455313235222098</div>
+            <div class="css-y3z1hq">$4,417.12</div>
+            <span class="css-y3z1hq"><span><span>-0.45%</span></span></span>
+        </div>
+        
+        <!-- Sample Stock Positions -->
+        <div data-testid="PositionCell">
+            <div class="css-1ezzyzy">NVDA</div>
+            <div class="css-14ulni3"> 15.50 Shares</div>
+            <div class="css-y3z1hq">$179.74</div>
+            <span class="css-y3z1hq"><span><span>-1.25%</span></span></span>
+        </div>
+        
+        <div data-testid="PositionCell">
+            <div class="css-1ezzyzy">AAPL</div>
+            <div class="css-14ulni3"> 1.91 Shares</div>
+            <div class="css-y3z1hq">$231.19</div>
+            <span class="css-y3z1hq"><span><span>-0.68%</span></span></span>
+        </div>
+        
+        <div data-testid="PositionCell">
+            <div class="css-1ezzyzy">TSLA</div>
+            <div class="css-14ulni3"> 2.13 Shares</div>
+            <div class="css-y3z1hq">$330.12</div>
+            <span class="css-y3z1hq"><span><span>-1.63%</span></span></span>
+        </div>
+    </div>
+    
+    <div class="test-section">
+        <h2>Extraction Test Results</h2>
+        <button onclick="runExtractionTest()">🔍 Test Portfolio Extraction</button>
+        <div id="results"></div>
+    </div>
+
+    <script>
+        // Copy the extraction logic from content.js for testing
+        class TestPortfolioExtractor {
+            constructor() {
+                this.portfolioData = {
+                    timestamp: new Date().toISOString(),
+                    positions: [],
+                    totalValue: 0,
+                    totalGainLoss: 0,
+                    totalGainLossPercent: 0
+                };
+            }
+
+            extractPortfolioData() {
+                try {
+                    const cryptoPositions = this.extractCryptoPositions();
+                    const stockPositions = this.extractStockPositions();
+                    
+                    this.portfolioData.positions = [...cryptoPositions, ...stockPositions];
+                    this.calculateTotalValue();
+                    
+                    return this.portfolioData;
+                } catch (error) {
+                    console.error('Error extracting portfolio data:', error);
+                    return null;
+                }
+            }
+
+            extractCryptoPositions() {
+                const cryptoPositions = [];
+                const cryptoCells = document.querySelectorAll('[data-testid="CryptoCell"]');
+                
+                cryptoCells.forEach(cell => {
+                    try {
+                        const position = this.extractCryptoPositionFromCell(cell);
+                        if (position) {
+                            cryptoPositions.push(position);
+                        }
+                    } catch (error) {
+                        console.warn('Error extracting crypto position:', error);
+                    }
+                });
+                
+                return cryptoPositions;
+            }
+
+            extractCryptoPositionFromCell(cell) {
+                const symbolElement = cell.querySelector('.css-1ezzyzy');
+                const symbol = symbolElement?.textContent?.trim();
+                
+                const quantityElement = cell.querySelector('.css-14ulni3');
+                const quantityText = quantityElement?.textContent?.trim();
+                const quantity = this.parseQuantity(quantityText);
+                
+                const valueElement = cell.querySelector('.css-y3z1hq');
+                const currentValue = this.parseMoneyValue(valueElement?.textContent?.trim());
+                
+                const gainLossElements = cell.querySelectorAll('.css-y3z1hq span span');
+                let gainLossPercent = 0;
+                if (gainLossElements.length > 1) {
+                    const gainLossText = gainLossElements[1]?.textContent?.trim();
+                    gainLossPercent = this.parsePercentage(gainLossText);
+                }
+                
+                if (!symbol || quantity === null || currentValue === null) {
+                    return null;
+                }
+                
+                return {
+                    symbol,
+                    type: 'crypto',
+                    quantity,
+                    currentValue,
+                    gainLossPercent,
+                    averageCost: this.calculateAverageCost(currentValue, quantity, gainLossPercent)
+                };
+            }
+
+            extractStockPositions() {
+                const stockPositions = [];
+                const positionCells = document.querySelectorAll('[data-testid="PositionCell"]');
+                
+                positionCells.forEach(cell => {
+                    try {
+                        const position = this.extractStockPositionFromCell(cell);
+                        if (position) {
+                            stockPositions.push(position);
+                        }
+                    } catch (error) {
+                        console.warn('Error extracting stock position:', error);
+                    }
+                });
+                
+                return stockPositions;
+            }
+
+            extractStockPositionFromCell(cell) {
+                const symbolElement = cell.querySelector('.css-1ezzyzy');
+                const symbol = symbolElement?.textContent?.trim();
+                
+                const quantityElement = cell.querySelector('.css-14ulni3');
+                const quantityText = quantityElement?.textContent?.trim();
+                const quantity = this.parseQuantity(quantityText);
+                
+                const valueElement = cell.querySelector('.css-y3z1hq');
+                const currentValue = this.parseMoneyValue(valueElement?.textContent?.trim());
+                
+                const gainLossElements = cell.querySelectorAll('.css-y3z1hq span span');
+                let gainLossPercent = 0;
+                if (gainLossElements.length > 1) {
+                    const gainLossText = gainLossElements[1]?.textContent?.trim();
+                    gainLossPercent = this.parsePercentage(gainLossText);
+                }
+                
+                if (!symbol || quantity === null || currentValue === null) {
+                    return null;
+                }
+                
+                return {
+                    symbol,
+                    type: 'stock',
+                    quantity,
+                    currentValue,
+                    gainLossPercent,
+                    averageCost: this.calculateAverageCost(currentValue, quantity, gainLossPercent)
+                };
+            }
+
+            parseQuantity(quantityText) {
+                if (!quantityText) return null;
+                
+                const cleanText = quantityText.replace(/[^\d.-]/g, '');
+                const quantity = parseFloat(cleanText);
+                
+                return isNaN(quantity) ? null : quantity;
+            }
+
+            parseMoneyValue(valueText) {
+                if (!valueText) return null;
+                
+                const cleanText = valueText.replace(/[$,]/g, '');
+                const value = parseFloat(cleanText);
+                
+                return isNaN(value) ? null : value;
+            }
+
+            parsePercentage(percentText) {
+                if (!percentText) return 0;
+                
+                const cleanText = percentText.replace('%', '');
+                const percent = parseFloat(cleanText);
+                
+                return isNaN(percent) ? 0 : percent;
+            }
+
+            calculateAverageCost(currentValue, quantity, gainLossPercent) {
+                if (quantity === 0 || gainLossPercent === 0) {
+                    return currentValue / quantity;
+                }
+                
+                const currentPrice = currentValue / quantity;
+                const originalPrice = currentPrice / (1 + (gainLossPercent / 100));
+                
+                return originalPrice;
+            }
+
+            calculateTotalValue() {
+                this.portfolioData.totalValue = this.portfolioData.positions.reduce(
+                    (total, position) => total + position.currentValue, 0
+                );
+                
+                const totalCost = this.portfolioData.positions.reduce(
+                    (total, position) => total + (position.averageCost * position.quantity), 0
+                );
+                
+                this.portfolioData.totalGainLoss = this.portfolioData.totalValue - totalCost;
+                this.portfolioData.totalGainLossPercent = totalCost > 0 
+                    ? (this.portfolioData.totalGainLoss / totalCost) * 100 
+                    : 0;
+            }
+        }
+
+        function runExtractionTest() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<p>🔍 Running extraction test...</p>';
+            
+            try {
+                const extractor = new TestPortfolioExtractor();
+                const portfolioData = extractor.extractPortfolioData();
+                
+                if (portfolioData && portfolioData.positions.length > 0) {
+                    displaySuccessResults(portfolioData);
+                } else {
+                    displayErrorResults('No portfolio data extracted');
+                }
+            } catch (error) {
+                displayErrorResults(error.message);
+            }
+        }
+        
+        function displaySuccessResults(data) {
+            const resultsDiv = document.getElementById('results');
+            
+            let html = '<div class="result success"><h3>✅ Extraction Successful!</h3>';
+            html += `<p><strong>Positions Found:</strong> ${data.positions.length}</p>`;
+            html += `<p><strong>Total Value:</strong> ${formatCurrency(data.totalValue)}</p>`;
+            html += `<p><strong>Total Gain/Loss:</strong> ${formatCurrency(data.totalGainLoss)} (${data.totalGainLossPercent.toFixed(2)}%)</p>`;
+            html += '<h4>Individual Positions:</h4><ul>';
+            
+            data.positions.forEach(position => {
+                html += `<li>
+                    <strong>${position.symbol}</strong> (${position.type}): 
+                    ${position.quantity} units = ${formatCurrency(position.currentValue)} 
+                    (${position.gainLossPercent > 0 ? '+' : ''}${position.gainLossPercent}%)
+                </li>`;
+            });
+            
+            html += '</ul></div>';
+            html += '<div class="result"><h4>Raw JSON Data:</h4><pre>' + JSON.stringify(data, null, 2) + '</pre></div>';
+            
+            resultsDiv.innerHTML = html;
+        }
+        
+        function displayErrorResults(error) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = `<div class="result error"><h3>❌ Extraction Failed</h3><p>${error}</p></div>`;
+        }
+        
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 2
+            }).format(amount);
+        }
+        
+        // Auto-run test when page loads
+        window.addEventListener('load', () => {
+            setTimeout(runExtractionTest, 1000);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "deskfolio": {
+      "command": "node",
+      "args": ["src/index.js"],
+      "cwd": "/absolute/path/to/mcp-server"
+    }
+  }
+}
